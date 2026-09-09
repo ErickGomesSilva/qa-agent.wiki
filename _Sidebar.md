@@ -1,0 +1,27 @@
+### [Home](Home)
+
+**[QA Agent — guia completo](QA‐Agent)**
+
+---
+
+**Instalação**
+- [Uma linha](QA‐Agent#instalação)
+- [Clone do repo](QA‐Agent#já-clonou-o-repositório)
+- [Desinstalar](QA‐Agent#desinstalar)
+
+**Uso**
+- [Primeira rodada](QA‐Agent#primeira-rodada)
+- [Abas F1–F9](QA‐Agent#interface-tui-f1f9)
+- [Triagem](QA‐Agent#triagem-de-falhas)
+- [F9 Consulta](QA‐Agent#f9-consulta)
+
+**Referência**
+- [Tags nos specs](QA‐Agent#tags-nos-specs)
+- [Comandos CLI](QA‐Agent#comandos-cli)
+- [Pastas e artefatos](QA‐Agent#pastas-e-artefatos)
+- [Segurança](QA‐Agent#segurança)
+- [FAQ](QA‐Agent#perguntas-frequentes)
+
+---
+
+[GitHub](https://github.com/ErickGomesSilva/qa-agent)
