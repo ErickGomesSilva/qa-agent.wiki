@@ -6,12 +6,16 @@
 
 **Instalação**
 - [Uma linha](QA‐Agent#instalação)
+- [Atualizar](QA‐Agent#atualizar)
 - [Clone do repo](QA‐Agent#já-clonou-o-repositório)
 - [Desinstalar](QA‐Agent#desinstalar)
 
 **Uso**
 - [Primeira rodada](QA‐Agent#primeira-rodada)
 - [Abas F1–F9](QA‐Agent#interface-tui-f1f9)
+- [Mapa e roteiro](QA‐Agent#mapa-por-perfil-e-roteiro)
+- [Vários projetos](QA‐Agent#vários-projetos)
+- [Limpar artefatos](QA‐Agent#limpar-o-que-o-agente-gerou)
 - [Triagem](QA‐Agent#triagem-de-falhas)
 - [F9 Consulta](QA‐Agent#f9-consulta)
 

@@ -2,7 +2,7 @@
 
 > **Requisitos entram. Playwright sai. O modelo tria a falha — não é o oráculo do teste.**
 
-O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
+O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
 **Versão atual:** 1.5.0 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
@@ -14,19 +14,23 @@ O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina*
 2. [Princípios importantes](#princípios-importantes)
 3. [O que a ferramenta faz](#o-que-a-ferramenta-faz)
 4. [Fluxo de uma rodada](#fluxo-de-uma-rodada)
-5. [Requisitos](#requisitos)
-6. [Instalação](#instalação)
-7. [Primeira rodada](#primeira-rodada)
-8. [Interface TUI (F1–F9)](#interface-tui-f1f9)
-9. [Triagem de falhas](#triagem-de-falhas)
-10. [F9 Consulta](#f9-consulta)
-11. [Tags nos specs](#tags-nos-specs)
-12. [Massa, jornada e k6](#massa-jornada-e-k6)
-13. [Comandos CLI](#comandos-cli)
-14. [Pastas e artefatos](#pastas-e-artefatos)
-15. [Segurança](#segurança)
-16. [Cobrança da API](#cobrança-da-api)
-17. [Perguntas frequentes](#perguntas-frequentes)
+5. [Mapa por perfil e roteiro](#mapa-por-perfil-e-roteiro)
+6. [Requisitos](#requisitos)
+7. [Instalação](#instalação)
+8. [Atualizar](#atualizar)
+9. [Primeira rodada](#primeira-rodada)
+10. [Interface TUI (F1–F9)](#interface-tui-f1f9)
+11. [Vários projetos](#vários-projetos)
+12. [Limpar o que o agente gerou](#limpar-o-que-o-agente-gerou)
+13. [Triagem de falhas](#triagem-de-falhas)
+14. [F9 Consulta](#f9-consulta)
+15. [Tags nos specs](#tags-nos-specs)
+16. [Massa, jornada e k6](#massa-jornada-e-k6)
+17. [Comandos CLI](#comandos-cli)
+18. [Pastas e artefatos](#pastas-e-artefatos)
+19. [Segurança](#segurança)
+20. [Cobrança da API](#cobrança-da-api)
+21. [Perguntas frequentes](#perguntas-frequentes)
 
 ---
 
@@ -46,6 +50,8 @@ Não é substituto de revisão humana de requisitos nem de teste exploratório f
 |-----------|-------------|
 | **Playwright é o oráculo** | Passou ou falhou é decidido pelo runner, não pelo LLM. |
 | **LLM tria, não “inventa verde”** | O modelo classifica *por que* falhou e pode sugerir correção de *teste* (locator), não mudar o produto. |
+| **Mapa antes de gerar** | Generate lê o **roteiro** (requisitos ∩ mapa por perfil ∩ F5). Um crawl com um único login **não** dirige a geração. |
+| **Heading não é consulta** | Título de página visível não prova que uma consulta/filtro funcionou. |
 | **Honestidade de cobertura** | Specs `@rascunho`, `@massa` e `@sem-ui` existem para marcar o que **não** está pronto para assertar. |
 | **Segredos locais** | Chaves de API e logins ficam em `.env` e `data/` — nunca no Git. |
 | **Primeira falha para** | `--max-failures=1`: uma falha por vez, triagem focada, retomada controlada. |
@@ -55,12 +61,15 @@ Não é substituto de revisão humana de requisitos nem de teste exploratório f
 ## O que a ferramenta faz
 
 1. **Lê** pasta de requisitos (US / CA em Markdown).
-2. **Gera** specs Playwright (via agente LLM + skill de QA E2E).
-3. **Explora** a UI (crawler de links + mapa de tela).
-4. **Opcional:** gera **massa** de teste (`dados.json`), simula **jornada** com cliques reais, roda **k6** após Playwright.
-5. **Executa** Playwright com filtro por tag (`@executavel` por padrão).
-6. **Na falha:** agente classifica → TESTE / PRODUTO / MASSA / AMBIENTE / INCONCLUSIVO.
-7. **Retoma** a suíte quando for falha de teste corrigível; **segue** após PRODUTO se configurado; **quarentena** casos que esgotam retomadas.
+2. **Mapeia** a UI com Playwright **por cada login da F5** (menu, controles, HTTP 401/403) → `MAPA-PERFIL.json`.
+3. **Cruza** requisitos ∩ mapa ∩ labels F5 → `ROTEIRO.json`.
+4. **Gera** specs Playwright a partir do roteiro (`loginAs` no perfil da linha; consulta ≠ heading).
+5. **Explora** RNs restantes (agente + **jornada** headed opcional). A jornada **não** substitui o mapa.
+6. **Opcional:** **massa** (`dados.json`), **k6** após Playwright.
+7. **Executa** Playwright com filtro por tag (`@executavel` por padrão).
+8. **Na falha:** agente classifica → TESTE / PRODUTO / MASSA / AMBIENTE / INCONCLUSIVO.
+9. **Retoma** quando for falha de teste corrigível; **segue** após PRODUTO se configurado; **quarentena** casos que esgotam retomadas.
+10. **Relatórios:** `COBERTURA-RESUMO-*.md` + **`PROBLEMAS.md`** (bloqueios, produto, HTTP 4xx do mapa, CAs sem spec, stubs).
 
 ---
 
@@ -68,28 +77,56 @@ Não é substituto de revisão humana de requisitos nem de teste exploratório f
 
 ```mermaid
 flowchart TD
-  A[F8 Missão] --> B{Specs existem?}
-  B -->|Não| C[Agente gera Playwright]
-  B -->|Sim| D[Sync / auditoria]
-  C --> D
-  D --> E[Exploração UI opcional]
-  E --> F[Jornada / massa opcional]
-  F --> G[Playwright max-failures=1]
-  G -->|Passou tudo| H[k6 opcional]
-  G -->|Falhou| I[Agente tria]
-  I --> J{Classe?}
-  J -->|TESTE| K[Corrige locator?]
-  K -->|Sim| G
-  K -->|Não / limite| L[Quarentena ★]
-  J -->|PRODUTO| M[Grava achado + webhook?]
-  M --> N{Seguir suíte?}
-  N -->|Sim| G
-  N -->|Não| O[Pausa]
-  J -->|MASSA / AMBIENTE / INCONCLUSIVO| O
-  H --> P[Relatórios F9]
-  L --> P
-  O --> P
+  A[F8 Missão] --> B[Sync requisitos]
+  B --> C[Mapa Playwright por login F5]
+  C --> D[Join → ROTEIRO.json]
+  D --> E[Agente gera / atualiza specs]
+  E --> F[Auditoria]
+  F --> G[Jornada / massa opcional]
+  G --> H[Playwright max-failures=1]
+  H -->|Passou tudo| I[k6 opcional]
+  H -->|Falhou| J[Agente tria]
+  J --> K{Classe?}
+  K -->|TESTE| L[Corrige locator?]
+  L -->|Sim| H
+  L -->|Não / limite| M[Quarentena ★]
+  K -->|PRODUTO| N[Grava achado + webhook?]
+  N --> O{Seguir suíte?}
+  O -->|Sim| H
+  O -->|Não| P[Pausa]
+  K -->|MASSA / AMBIENTE / INCONCLUSIVO| P
+  I --> Q[Relatórios F9 + PROBLEMAS.md]
+  M --> Q
+  P --> Q
 ```
+
+---
+
+## Mapa por perfil e roteiro
+
+Na missão completa a ordem é **mapa → join → generate** (não o contrário).
+
+| Artefato | Onde | Conteúdo |
+|----------|------|----------|
+| `MAPA-PERFIL.json` | `scripts/falhas/` | Um crawl por conta da F5: menu, controles visíveis/ausentes, HTTP **401/403** same-origin (não só 5xx) |
+| `ROTEIRO.json` | `scripts/falhas/` | Linhas `us`, `ca`, `perfil`, `onde`, `fazer`, `esperado`, `specHint` |
+| `PROBLEMAS.md` | `scripts/falhas/` | Bloqueios (massa/perfil), falhas Playwright, produto, HTTP 4xx do mapa, CAs sem spec, stubs |
+
+**Generate** usa `loginAs` no perfil da linha do roteiro. Não inventa tela que o mapa não tem.
+
+### Escopo geral vs focado
+
+O mesmo motor serve run **geral** e **focado**. Recorte em `data/projects/<slug>/scripts/escopo.json` (exemplo no repo: `escopo.example.json`) ou env:
+
+```json
+{ "modo": "focado", "labels": ["operador"], "paths": ["/app/documentos"] }
+```
+
+- `QA_ESCOPO_MODO=geral|focado`
+- `QA_ESCOPO_LABELS=operador,visitante`
+- `QA_ESCOPO_PATHS=/app/docs,/app/fila`
+
+Se a F5 tiver **um** acesso e as US citarem **vários** papéis, a rodada grava aviso de cobertura de permissão incompleta — não trata variante de perfil como coberta.
 
 ---
 
@@ -166,17 +203,25 @@ cd ~/.local/share/qa-agent && node desinstalar.mjs
 
 ---
 
+## Atualizar
+
+Rode **de novo** o mesmo one-liner de instalação (ou `node instalar.mjs` no clone). Ele baixa o código novo e **preserva** `.env` e `data/` (projetos, credenciais, settings).
+
+Não misture a pasta de instalação (`%LOCALAPPDATA%\qa-agent`) com um clone git se você desenvolve no clone — o `qaagent` do PATH aponta para a pasta que o instalador configurou.
+
+---
+
 ## Primeira rodada
 
 1. Rode `qaagent` (TUI) ou `qaagent --plain` (modo texto).
 2. **F1** — Cole a chave de API (Cursor ou outro provedor).
 3. **F2** — Escolha o modelo (lista vem da API).
-4. **F3** — Caminho da pasta com requisitos (`.md` com US/CA).
+4. **F3** — Caminho da pasta com requisitos (`.md` com US/CA). O **slug do projeto** vem do pai de `requisitos/` (ou `--project` / `QA_PROJECT`).
 5. **F4** — URL da aplicação (`https://…`).
-6. **F5** — Login(s): digite na TUI ou aponte arquivo `.md` / `.json`.
+6. **F5** — Login(s): digite na TUI ou aponte arquivo `.md` / `.json`. Vários papéis = vários logins.
 7. **F7** — Revise opções (grep `@executavel`, idioma, etc.).
 8. **F8** — Enter para **iniciar a missão**.
-9. Acompanhe telemetria na F8; ao terminar, **F9** para relatórios e matriz.
+9. Acompanhe telemetria na F8; ao terminar, **F9** para relatórios, matriz e **problemas**.
 
 **Dica:** na F7, **Rodar tudo = SIM** liga k6, massa, jornada e navegador visível de uma vez.
 
@@ -194,7 +239,7 @@ cd ~/.local/share/qa-agent && node desinstalar.mjs
 | **F6** | Webhook | Discord / Slack / Teams — dispara só em **PRODUTO** |
 | **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
 | **F8** | Missão | Inicia rodada + telemetria ao vivo |
-| **F9** | Consulta | Relatórios, matriz, quarentena, jornadas |
+| **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
 
 **Atalhos gerais**
 - **Enter** — grava a aba atual (na F8, inicia rodada).
@@ -208,6 +253,36 @@ Sem terminal interativo:
 qaagent --plain
 qaagent --plain --reconfigure
 ```
+
+---
+
+## Vários projetos
+
+Cada produto fica numa pasta da ferramenta (specs e massa **não** se misturam):
+
+`data/projects/<slug>/scripts/` — testes, massa, falhas, credenciais desse produto.
+
+O `<slug>` vem de:
+
+- pasta dos requisitos (F3; pai de `requisitos/`), ou
+- `qaagent --project Nome`, ou
+- `QA_PROJECT` no `.env`
+
+Lista: `qaagent --projects`.
+
+Instalação antiga em `data/workspace` continua válida **só** no projeto `default`, se essa pasta ainda existir.
+
+---
+
+## Limpar o que o agente gerou
+
+`qaagent --clean` (ou `qaagent-clean`) apaga specs, relatórios em `falhas/`, massa gerada e a cópia de requisitos **do projeto atual**.
+
+**Não** apaga `.env`, `data/settings.json` nem `credenciais.md`.
+
+- `--all` — limpa todos os projetos + `data/runs`
+- Sem TTY: `--yes`
+- Com TTY: pede confirmação
 
 ---
 
@@ -237,7 +312,7 @@ Com **`CONTINUE_ON_PRODUTO=true`** (F7 ou `.env`), um bug de produto **não para
 
 ## F9 Consulta
 
-Na aba **F9**, use **1–4** para trocar a visão:
+Na aba **F9**, use **1–5** para trocar a visão:
 
 | Tecla | Visão | Conteúdo |
 |-------|-------|----------|
@@ -245,11 +320,12 @@ Na aba **F9**, use **1–4** para trocar a visão:
 | **2** | Matriz | Rastreio US/CA/RN → status (passou, falhou, nunca rodou, ★, produto, N/A) |
 | **3** | Quarentena | Casos ★ que esgotaram retomadas TESTE |
 | **4** | Jornadas | Evidência da simulação de cliques (`JORNADA.md`) |
+| **5** | Problemas | `PROBLEMAS.md` — bloqueios, produto, HTTP 4xx do mapa, CAs sem spec, stubs |
 
 - **Enter** abre o `.md` no visualizador padrão.
 - **R** atualiza a lista.
 
-Arquivos ficam em `data/workspace/scripts/falhas/` (local, não vai para o Git).
+Arquivos ficam em `data/projects/<slug>/scripts/falhas/` (local, não vai para o Git).
 
 ---
 
@@ -277,7 +353,7 @@ Para rodar **todos** os testes, use grep vazio ou `-` na configuração.
 
 ### Massa de teste
 
-- Arquivo: `data/workspace/scripts/massa/dados.json` (ou `dados.md`).
+- Arquivo: `data/projects/<slug>/scripts/massa/dados.json` (ou `dados.md`).
 - Specs usam helpers `hasMassa()` / `getMassa()`.
 - Gerar automaticamente: `qaagent-massa` ou F7 **massa = SIM**.
 - Desbloquear CAs `@massa`: `qaagent-unblock`.
@@ -288,12 +364,12 @@ Para rodar **todos** os testes, use grep vazio ou `-` na configuração.
 - Evidência: `scripts/falhas/JORNADA.md`.
 - Comando: `qaagent-tour` ou F7 **jornada = SIM**.
 
-> A jornada **não prova** todos os CAs — registra o que um usuário conseguiria abrir clicando. O spec asserta o critério.
+> A jornada **não prova** todos os CAs — registra o que um usuário conseguiria abrir clicando. O spec asserta o critério. A jornada **não** substitui o mapa por perfil.
 
 ### k6 (carga HTTP)
 
 - Roda **depois** que Playwright passa (se `K6_ENABLED=true`).
-- Script padrão: `data/workspace/scripts/k6/smoke.js`.
+- Script padrão: `data/projects/<slug>/scripts/k6/smoke.js`.
 - Instale k6 no SO: `winget install GrafanaLabs.k6` (Windows) ou [docs k6](https://grafana.com/docs/k6/latest/set-up/install-k6/).
 - Comando: `qaagent-k6`.
 
@@ -304,6 +380,7 @@ Para rodar **todos** os testes, use grep vazio ou `-` na configuração.
 | Comando | Função |
 |---------|--------|
 | `qaagent` | TUI principal |
+| `qaagent --help` | Ajuda |
 | `qaagent --plain` | Modo texto (CI / sem TTY) |
 | `qaagent --plain --reconfigure` | Refazer wizard de configuração |
 | `qaagent --plain --audit-only` | Auditoria de cobertura (sem Playwright) |
@@ -311,6 +388,10 @@ Para rodar **todos** os testes, use grep vazio ou `-` na configuração.
 | `qaagent --plain --unblock-massa` | Tenta desbloquear CAs `@massa` |
 | `qaagent --plain --tour` | Só jornada no navegador |
 | `qaagent --plain --load-only` | Só k6 |
+| `qaagent --project Nome` | Força o slug do projeto |
+| `qaagent --projects` | Lista projetos em `data/projects/` |
+| `qaagent --clean` | Apaga artefatos gerados do projeto atual |
+| `qaagent --clean --all --yes` | Limpa todos os projetos + `data/runs` (sem prompt) |
 | `qaagent-audit` | Auditoria standalone |
 | `qaagent-deepen` | Aprofundar stubs |
 | `qaagent-unblock` | Desbloquear massa |
@@ -318,6 +399,7 @@ Para rodar **todos** os testes, use grep vazio ou `-` na configuração.
 | `qaagent-tour` | Jornada standalone |
 | `qaagent-k6` | k6 standalone |
 | `qaagent-reports` | Listar relatórios COBERTURA-RESUMO |
+| `qaagent-clean` | Mesmo que `qaagent --clean` |
 
 ### API HTTP (opcional)
 
@@ -337,26 +419,34 @@ Após instalar ou clonar, a pasta de trabalho runtime é **`data/`** (gitignored
 
 ```
 data/
-├── settings.json              # preferências da TUI
-├── runs/<id>/                 # log + playwright.json por rodada
-└── workspace/
+├── settings.json                 # preferências da TUI + slug ativo
+├── .chromium-ok                  # Chromium já instalado
+├── runs/<id>/                    # log + playwright.json por rodada
+└── projects/<slug>/
+    ├── requisitos/               # cópia dos .md
     └── scripts/
-        ├── tests/             # specs Playwright gerados
-        ├── massa/             # dados.json, setups
-        ├── k6/                # smoke.js
-        ├── falhas/            # relatórios, matriz, quarentena
+        ├── tests/                # specs Playwright gerados
+        ├── massa/                # dados.json, setups
+        ├── k6/                   # smoke.js
+        ├── falhas/               # relatórios, mapa, roteiro, problemas
+        │   ├── MAPA-PERFIL.json
+        │   ├── ROTEIRO.json
+        │   ├── PROBLEMAS.md
         │   ├── COBERTURA-RESUMO-*.md
         │   ├── MATRIZ.md / MATRIZ.json
         │   ├── QUARENTENA.md / QUARENTENA.json
         │   ├── PRODUTO.json
         │   └── JORNADA.md
-        ├── credenciais.md     # logins (local)
-        └── .auth/             # sessão Playwright
+        ├── escopo.json           # opcional: geral / focado
+        ├── credenciais.md        # logins (local)
+        └── .auth/                # sessão Playwright
 ```
 
-Na **raiz do projeto** (ou pasta de instalação):
+Legado: `data/workspace/` só para o projeto `default`, se a pasta ainda existir.
+
+Na **raiz** (clone ou pasta de instalação):
 - `.env` — chaves e flags (copie de `.env.example`)
-- `templates/` — modelos sincronizados para `data/workspace/`
+- `templates/` — modelos sincronizados para o workspace do projeto
 
 ---
 
@@ -389,7 +479,7 @@ Detalhes: [SECURITY.md](https://github.com/ErickGomesSilva/qa-agent/blob/main/SE
 
 - `CURSOR_API_KEY` / `LLM_API_KEY` consome **seu** plano (Cursor, OpenAI, etc.).
 - **Geração de specs** e **triagem** usam o agente LLM (cobrável).
-- **Playwright** e **k6** rodam localmente — sem custo de API por execução.
+- **Mapa por perfil**, **Playwright** e **k6** rodam localmente — o mapa **não** usa LLM.
 
 ---
 
@@ -411,6 +501,10 @@ O QA Agent foi construído em torno do CLI Playwright, JSON de resultados, grep 
 
 **Não.** Só o Playwright decide pass/fail. O LLM classifica e pode corrigir **script de teste** (classe TESTE), não o produto.
 
+### O crawl antigo (um login) ainda gera specs?
+
+**Não.** Generate lê `ROTEIRO.json`. O mapa é **por cada login da F5**. A jornada headed é opcional e não dirige a geração.
+
 ### O que é ★ na matriz?
 
 Caso que **esgotou** as retomadas TESTE (padrão 5) — vai para **quarentena** até retestar na F7.
@@ -418,6 +512,10 @@ Caso que **esgotou** as retomadas TESTE (padrão 5) — vai para **quarentena** 
 ### Como atualizar o QA Agent?
 
 Rode de novo o instalador one-liner — ele atualiza o código preservando `.env` e `data/`.
+
+### Como limpar specs velhos sem apagar logins?
+
+`qaagent --clean` (confirma no TTY). Credenciais e `.env` permanecem.
 
 ### Onde reportar bugs?
 
@@ -428,9 +526,9 @@ https://github.com/ErickGomesSilva/qa-agent/issues
 ## Contribuir
 
 - [CONTRIBUTING.md](https://github.com/ErickGomesSilva/qa-agent/blob/main/CONTRIBUTING.md)
-- `npm run typecheck` antes de PR
+- `npm run typecheck` e `npm test` antes de PR
 - Strings da TUI em **pt-BR** e **en-US** (`src/i18n.ts`)
 
 ---
 
-*Wiki mantida junto ao projeto QA Agent. Última revisão alinhada à v1.5.0.*
+*Wiki mantida junto ao projeto QA Agent. Revisão: mapa por perfil, `ROTEIRO.json`, `PROBLEMAS.md`, `data/projects/`, `--clean` (v1.5.x).*

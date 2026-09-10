@@ -2,7 +2,7 @@
 
 **Requisitos entram. Playwright sai. O modelo tria a falha — não é o oráculo do teste.**
 
-CLI local (TUI + modo texto) que transforma User Stories e Critérios de Aceite em specs Playwright, executa a suíte e classifica falhas com LLM.
+CLI local (TUI + modo texto) que lê User Stories e Critérios de Aceite, **mapeia a UI por perfil de login**, gera specs Playwright, executa a suíte e classifica a primeira falha com LLM.
 
 ---
 
@@ -10,9 +10,10 @@ CLI local (TUI + modo texto) que transforma User Stories e Critérios de Aceite 
 
 | Página | Conteúdo |
 |--------|----------|
-| **[QA Agent](QA‐Agent)** | Guia completo: instalação, TUI, triagem, massa, matriz, quarentena, comandos |
+| **[QA Agent](QA‐Agent)** | Guia completo: instalação, atualização, TUI, mapa/roteiro, projetos, limpeza, triagem |
 | [Repositório no GitHub](https://github.com/ErickGomesSilva/qa-agent) | Código-fonte, issues, releases |
 | [README (pt-BR)](https://github.com/ErickGomesSilva/qa-agent/blob/main/README.pt-BR.md) | Instalação rápida |
+| [README (EN)](https://github.com/ErickGomesSilva/qa-agent/blob/main/README.md) | Quick start (English) |
 | [SECURITY](https://github.com/ErickGomesSilva/qa-agent/blob/main/SECURITY.md) | Segredos e política de segurança |
 | [CONTRIBUTING](https://github.com/ErickGomesSilva/qa-agent/blob/main/CONTRIBUTING.md) | Como contribuir |
 
@@ -31,6 +32,8 @@ curl -fsSL https://raw.githubusercontent.com/ErickGomesSilva/qa-agent/main/insta
 ```
 
 Requisito: **Node.js ≥ 22.13**. Depois, abra um terminal novo e rode `qaagent`.
+
+**Atualizar:** rode o mesmo comando. O instalador baixa o código novo e **preserva** `.env` e `data/`.
 
 ---
 
