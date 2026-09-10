@@ -10,7 +10,7 @@ CLI local (TUI + modo texto) que lê User Stories e Critérios de Aceite, **mape
 
 | Página | Conteúdo |
 |--------|----------|
-| **[QA Agent](QA‐Agent)** | Guia completo: instalação, atualização, TUI, mapa/roteiro, projetos, limpeza, triagem |
+| **[QA Agent](QA‐Agent)** | Guia completo: instalação, F3 local ou Git remoto, TUI, mapa/roteiro, projetos, limpeza, triagem |
 | [Repositório no GitHub](https://github.com/ErickGomesSilva/qa-agent) | Código-fonte, issues, releases |
 | [README (pt-BR)](https://github.com/ErickGomesSilva/qa-agent/blob/main/README.pt-BR.md) | Instalação rápida |
 | [README (EN)](https://github.com/ErickGomesSilva/qa-agent/blob/main/README.md) | Quick start (English) |

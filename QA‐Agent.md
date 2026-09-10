@@ -19,18 +19,19 @@ O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina*
 7. [Instalação](#instalação)
 8. [Atualizar](#atualizar)
 9. [Primeira rodada](#primeira-rodada)
-10. [Interface TUI (F1–F9)](#interface-tui-f1f9)
-11. [Vários projetos](#vários-projetos)
-12. [Limpar o que o agente gerou](#limpar-o-que-o-agente-gerou)
-13. [Triagem de falhas](#triagem-de-falhas)
-14. [F9 Consulta](#f9-consulta)
-15. [Tags nos specs](#tags-nos-specs)
-16. [Massa, jornada e k6](#massa-jornada-e-k6)
-17. [Comandos CLI](#comandos-cli)
-18. [Pastas e artefatos](#pastas-e-artefatos)
-19. [Segurança](#segurança)
-20. [Cobrança da API](#cobrança-da-api)
-21. [Perguntas frequentes](#perguntas-frequentes)
+10. [Origem dos requisitos (F3)](#origem-dos-requisitos-f3)
+11. [Interface TUI (F1–F9)](#interface-tui-f1f9)
+12. [Vários projetos](#vários-projetos)
+13. [Limpar o que o agente gerou](#limpar-o-que-o-agente-gerou)
+14. [Triagem de falhas](#triagem-de-falhas)
+15. [F9 Consulta](#f9-consulta)
+16. [Tags nos specs](#tags-nos-specs)
+17. [Massa, jornada e k6](#massa-jornada-e-k6)
+18. [Comandos CLI](#comandos-cli)
+19. [Pastas e artefatos](#pastas-e-artefatos)
+20. [Segurança](#segurança)
+21. [Cobrança da API](#cobrança-da-api)
+22. [Perguntas frequentes](#perguntas-frequentes)
 
 ---
 
@@ -216,7 +217,7 @@ Não misture a pasta de instalação (`%LOCALAPPDATA%\qa-agent`) com um clone gi
 1. Rode `qaagent` (TUI) ou `qaagent --plain` (modo texto).
 2. **F1** — Cole a chave de API (Cursor ou outro provedor).
 3. **F2** — Escolha o modelo (lista vem da API).
-4. **F3** — Caminho da pasta com requisitos (`.md` com US/CA). O **slug do projeto** vem do pai de `requisitos/` (ou `--project` / `QA_PROJECT`).
+4. **F3** — Pasta local **ou** URL Git dos `.md` de US/CA (veja [origem dos requisitos](#origem-dos-requisitos-f3)). O **slug** vem do pai de `requisitos/` (local) ou do nome do repositório (remoto), ou `--project` / `QA_PROJECT`.
 5. **F4** — URL da aplicação (`https://…`).
 6. **F5** — Login(s): digite na TUI ou aponte arquivo `.md` / `.json`. Vários papéis = vários logins.
 7. **F7** — Revise opções (grep `@executavel`, idioma, etc.).
@@ -227,16 +228,37 @@ Não misture a pasta de instalação (`%LOCALAPPDATA%\qa-agent`) com um clone gi
 
 ---
 
+## Origem dos requisitos (F3)
+
+A F3 grava a **origem** dos `.md`. Na missão o agente clona/atualiza (se for Git) e copia para `data/projects/<slug>/requisitos/`.
+
+| Tipo | Exemplo |
+|------|---------|
+| Pasta local | `D:\docs\Portal-Rural\requisitos` |
+| GitHub | `https://github.com/org/repo/tree/main/docs/requisitos` |
+| Gitea / Forgejo / Codeberg | `https://gitea.exemplo/org/repo/src/branch/main/requisitos` |
+| Azure DevOps | `https://dev.azure.com/org/proj/_git/repo?path=/docs/requisitos&version=GBmain` |
+| GitLab | `https://gitlab.com/grupo/app/-/tree/main/docs/us` |
+| Bitbucket | `https://bitbucket.org/ws/app/src/main/requisitos` |
+| Clone + pasta | `https://host/repo.git docs/requisitos` |
+| SSH | `git@github.com:org/repo.git` |
+
+Se a URL não tiver pasta, usa `requisitos/` no repo (se existir) ou a raiz. Clone em `data/cache/git/` (não vai ao Git); **refresh a cada missão**.
+
+Repo **privado:** Git no PATH + token no `.env` (`QA_GIT_TOKEN`, ou `GITHUB_TOKEN` / `GITEA_TOKEN` / `AZURE_DEVOPS_PAT` / `GITLAB_TOKEN` / `BITBUCKET_TOKEN`). Não cole o PAT na F3.
+
+---
+
 ## Interface TUI (F1–F9)
 
 | Tecla | Aba | O que configura |
 |-------|-----|-----------------|
 | **F1** | Chave | Provedor + API key (Cursor, OpenAI, Claude, OpenRouter, Groq, custom) |
 | **F2** | Modelo | Modelo LLM para geração e triagem |
-| **F3** | Requisitos | Pasta com documentos US/CA |
+| **F3** | Requisitos | Pasta local **ou** URL Git (GitHub, Gitea, Azure DevOps, GitLab, Bitbucket) |
 | **F4** | URL | Endereço do sistema sob teste |
 | **F5** | Login | 1–10 contas ou arquivo externo de credenciais |
-| **F6** | Webhook | Discord / Slack / Teams — dispara só em **PRODUTO** |
+| **F6** | Webhook | Discord / Slack / Teams — avisa **bug confirmado na aplicação** (não erro de spec, massa, ambiente ou inconclusivo) |
 | **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
 | **F8** | Missão | Inicia rodada + telemetria ao vivo |
 | **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
@@ -264,7 +286,8 @@ Cada produto fica numa pasta da ferramenta (specs e massa **não** se misturam):
 
 O `<slug>` vem de:
 
-- pasta dos requisitos (F3; pai de `requisitos/`), ou
+- pasta local dos requisitos (F3; pai de `requisitos/`), ou
+- nome do **repositório** se a F3 for URL Git, ou
 - `qaagent --project Nome`, ou
 - `QA_PROJECT` no `.env`
 
@@ -421,6 +444,7 @@ Após instalar ou clonar, a pasta de trabalho runtime é **`data/`** (gitignored
 data/
 ├── settings.json                 # preferências da TUI + slug ativo
 ├── .chromium-ok                  # Chromium já instalado
+├── cache/git/                    # clones da F3 (URLs remotas)
 ├── runs/<id>/                    # log + playwright.json por rodada
 └── projects/<slug>/
     ├── requisitos/               # cópia dos .md
@@ -453,7 +477,7 @@ Na **raiz** (clone ou pasta de instalação):
 ## Segurança
 
 **Nunca commite:**
-- `.env`
+- `.env` (inclui PAT de Git: `QA_GIT_TOKEN`, `GITHUB_TOKEN`, `AZURE_DEVOPS_PAT`, …)
 - `data/`
 - `credenciais.md` / `credenciais.json`
 - `mcp.json`
@@ -512,6 +536,10 @@ Caso que **esgotou** as retomadas TESTE (padrão 5) — vai para **quarentena** 
 ### Como atualizar o QA Agent?
 
 Rode de novo o instalador one-liner — ele atualiza o código preservando `.env` e `data/`.
+
+### Posso apontar requisitos num GitHub / Azure DevOps?
+
+**Sim.** Na F3 cole a URL da pasta (ou `repo.git` + caminho). Precisa de **Git no PATH**. Repo privado: PAT no `.env`, não na F3. Detalhes em [origem dos requisitos](#origem-dos-requisitos-f3).
 
 ### Como limpar specs velhos sem apagar logins?
 

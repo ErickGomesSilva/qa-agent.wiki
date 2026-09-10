@@ -12,6 +12,7 @@
 
 **Uso**
 - [Primeira rodada](QA‐Agent#primeira-rodada)
+- [Origem dos requisitos (F3)](QA‐Agent#origem-dos-requisitos-f3)
 - [Abas F1–F9](QA‐Agent#interface-tui-f1f9)
 - [Mapa e roteiro](QA‐Agent#mapa-por-perfil-e-roteiro)
 - [Vários projetos](QA‐Agent#vários-projetos)
