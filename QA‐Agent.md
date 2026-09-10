@@ -245,7 +245,7 @@ A F3 grava a **origem** dos `.md`. Na missão o agente clona/atualiza (se for Gi
 
 Se a URL não tiver pasta, usa `requisitos/` no repo (se existir) ou a raiz. Clone em `data/cache/git/` (não vai ao Git); **refresh a cada missão**.
 
-Repo **privado:** Git no PATH + token no `.env` (`QA_GIT_TOKEN`, ou `GITHUB_TOKEN` / `GITEA_TOKEN` / `AZURE_DEVOPS_PAT` / `GITLAB_TOKEN` / `BITBUCKET_TOKEN`). Não cole o PAT na F3.
+Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta grava `QA_GIT_TOKEN` no `.env` (não cole o PAT na URL). Enter com o campo vazio **mantém** o token já salvo. Git precisa estar no PATH.
 
 ---
 
@@ -255,7 +255,7 @@ Repo **privado:** Git no PATH + token no `.env` (`QA_GIT_TOKEN`, ou `GITHUB_TOKE
 |-------|-----|-----------------|
 | **F1** | Chave | Provedor + API key (Cursor, OpenAI, Claude, OpenRouter, Groq, custom) |
 | **F2** | Modelo | Modelo LLM para geração e triagem |
-| **F3** | Requisitos | Pasta local **ou** URL Git (GitHub, Gitea, Azure DevOps, GitLab, Bitbucket) |
+| **F3** | Requisitos | Pasta local **ou** URL Git; **Tab** = token de repo privado (fica no `.env` da ferramenta) |
 | **F4** | URL | Endereço do sistema sob teste |
 | **F5** | Login | 1–10 contas ou arquivo externo de credenciais |
 | **F6** | Webhook | Discord / Slack / Teams — avisa **bug confirmado na aplicação** (não erro de spec, massa, ambiente ou inconclusivo) |
@@ -539,7 +539,7 @@ Rode de novo o instalador one-liner — ele atualiza o código preservando `.env
 
 ### Posso apontar requisitos num GitHub / Azure DevOps?
 
-**Sim.** Na F3 cole a URL da pasta (ou `repo.git` + caminho). Precisa de **Git no PATH**. Repo privado: PAT no `.env`, não na F3. Detalhes em [origem dos requisitos](#origem-dos-requisitos-f3).
+**Sim.** Na F3 cole a URL da pasta (ou `repo.git` + caminho). Precisa de **Git no PATH**. Repo privado: **Tab** no segundo campo da F3 e cole o PAT — a ferramenta grava no `.env`. Não cole o token na URL. Detalhes em [origem dos requisitos](#origem-dos-requisitos-f3).
 
 ### Como limpar specs velhos sem apagar logins?
 
