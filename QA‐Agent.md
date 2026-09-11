@@ -4,7 +4,7 @@
 
 O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
-**Versão atual:** 1.6.0 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
+**Versão atual:** 1.6.1 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
 ---
 
@@ -113,8 +113,23 @@ Na missão completa a ordem é **mapa → join → generate** (não o contrário
 | `ROTEIRO.json` | `scripts/falhas/` | Linhas `us`, `ca`, `perfil`, `onde`, `fazer`, `esperado`, `specHint` |
 | `PROBLEMAS.md` | `scripts/falhas/` | Bloqueios (massa/perfil), falhas Playwright, produto, HTTP 4xx do mapa, CAs sem spec, stubs |
 | `FALHA-FATAL.md` | `scripts/falhas/` | Resumo automático se a rodada **interrompe** (agente Cursor caiu, limite de loops, etc.): onde parou, marcos concluídos, próximos passos (+ `.json`) |
+| `CONTINUAR.md` | `scripts/falhas/` | Guia de **pausa do usuário** (P/Esc): onde parou e como o próximo Enter deve retomar |
 
 **Generate** usa `loginAs` no perfil da linha do roteiro. Não inventa tela que o mapa não tem.
+
+### Pausa e CONTINUAR.md
+
+Durante a rodada (**NO AR**):
+
+- **P** ou **Esc** → pede **pausa** no próximo checkpoint.
+- Grava `scripts/falhas/CONTINUAR.md` (+ `.json`) com onde parou, o que já concluiu e como retomar.
+- Playwright em andamento é encerrado; se estiver no **agente Cursor**, a pausa vale **depois** do passo atual (pode demorar).
+
+**Retomar:** na F8, **Enter** (sem **R** regenerate). O agente lê o CONTINUAR e costuma **pular** lógica/jornada; mapa/specs reaproveitam o fingerprint/arquivos existentes.
+
+- F9 → **1 Relatórios** → `[continuar]` ou `[falha-fatal]`.
+- Esc **só sai do TUI** quando a rodada **não** está rodando. **Ctrl+C** encerra o processo.
+- Para recomeçar limpo: apague `CONTINUAR.md` e `CONTINUAR.json`.
 
 ### Reuso (fingerprint)
 
@@ -273,7 +288,7 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 | **F5** | Login | 1–10 contas ou arquivo externo de credenciais |
 | **F6** | Webhook | Discord / Slack / Teams — avisa **bug confirmado na aplicação** (não erro de spec, massa, ambiente ou inconclusivo) |
 | **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
-| **F8** | Missão | Inicia rodada + telemetria ao vivo. **R** = regenerar specs **e** forçar novo mapa/roteiro |
+| **F8** | Missão | Inicia rodada + telemetria. **R** = regenerar specs+mapa. **P**/Esc = pausar → CONTINUAR.md |
 | **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
 
 **Atalhos gerais**
@@ -472,6 +487,7 @@ data/
         │   ├── ROTEIRO.json
         │   ├── PROBLEMAS.md
         │   ├── FALHA-FATAL.md / FALHA-FATAL.json
+        │   ├── CONTINUAR.md / CONTINUAR.json
         │   ├── COBERTURA-RESUMO-*.md
         │   ├── MATRIZ.md / MATRIZ.json
         │   ├── QUARENTENA.md / QUARENTENA.json
@@ -557,6 +573,10 @@ Caso que **esgotou** as retomadas TESTE (padrão 5) — vai para **quarentena** 
 
 Resumo automático quando a rodada **interrompe** (ex.: run do agente Cursor falhou após horas, sem Playwright). Diz onde parou, o que já tinha concluído e próximos passos. Também aparece no log da F8/CLI.
 
+### Como pausar uma rodada no meio?
+
+**P** ou **Esc** enquanto estiver **NO AR**. No próximo checkpoint grava `CONTINUAR.md`. Enter na F8 retoma. Detalhes em [Pausa e CONTINUAR.md](#pausa-e-continuarmd).
+
 ### Como atualizar o QA Agent?
 
 Rode de novo o instalador one-liner — ele atualiza o código preservando `.env` e `data/`.
@@ -583,4 +603,4 @@ https://github.com/ErickGomesSilva/qa-agent/issues
 
 ---
 
-*Wiki mantida junto ao projeto QA Agent. Revisão: fingerprint mapa/roteiro, `FALHA-FATAL.md`, mapa por perfil, `data/projects/` (v1.6.0).*
+*Wiki mantida junto ao projeto QA Agent. Revisão: pausa/CONTINUAR.md, fingerprint, FALHA-FATAL (v1.6.1).*
