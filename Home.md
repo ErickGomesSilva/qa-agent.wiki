@@ -35,6 +35,8 @@ Requisito: **Node.js ≥ 22.13**. Depois, abra um terminal novo e rode `qaagent`
 
 **Atualizar:** rode o mesmo comando. O instalador baixa o código novo e **preserva** `.env` e `data/`.
 
+**v1.6.0:** reuso de mapa/roteiro por fingerprint; resumo automático em `FALHA-FATAL.md` em erro fatal.
+
 ---
 
 ## Links rápidos

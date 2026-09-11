@@ -15,6 +15,8 @@
 - [Origem dos requisitos (F3)](QA‐Agent#origem-dos-requisitos-f3)
 - [Abas F1–F9](QA‐Agent#interface-tui-f1f9)
 - [Mapa e roteiro](QA‐Agent#mapa-por-perfil-e-roteiro)
+- [Reuso fingerprint](QA‐Agent#reuso-fingerprint)
+- [FALHA-FATAL](QA‐Agent#o-que-é-falha-fatalmd)
 - [Vários projetos](QA‐Agent#vários-projetos)
 - [Limpar artefatos](QA‐Agent#limpar-o-que-o-agente-gerou)
 - [Triagem](QA‐Agent#triagem-de-falhas)

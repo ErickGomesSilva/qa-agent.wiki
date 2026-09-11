@@ -4,7 +4,7 @@
 
 O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
-**Versão atual:** 1.5.0 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
+**Versão atual:** 1.6.0 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
 ---
 
@@ -70,7 +70,7 @@ Não é substituto de revisão humana de requisitos nem de teste exploratório f
 7. **Executa** Playwright com filtro por tag (`@executavel` por padrão).
 8. **Na falha:** agente classifica → TESTE / PRODUTO / MASSA / AMBIENTE / INCONCLUSIVO.
 9. **Retoma** quando for falha de teste corrigível; **segue** após PRODUTO se configurado; **quarentena** casos que esgotam retomadas.
-10. **Relatórios:** `COBERTURA-RESUMO-*.md` + **`PROBLEMAS.md`** (bloqueios, produto, HTTP 4xx do mapa, CAs sem spec, stubs).
+10. **Relatórios:** `COBERTURA-RESUMO-*.md` + **`PROBLEMAS.md`**. Em interrupção fatal → **`FALHA-FATAL.md`** (onde parou).
 
 ---
 
@@ -112,8 +112,21 @@ Na missão completa a ordem é **mapa → join → generate** (não o contrário
 | `MAPA-PERFIL.json` | `scripts/falhas/` | Um crawl por conta da F5: menu, controles visíveis/ausentes, HTTP **401/403** same-origin (não só 5xx) |
 | `ROTEIRO.json` | `scripts/falhas/` | Linhas `us`, `ca`, `perfil`, `onde`, `fazer`, `esperado`, `specHint` |
 | `PROBLEMAS.md` | `scripts/falhas/` | Bloqueios (massa/perfil), falhas Playwright, produto, HTTP 4xx do mapa, CAs sem spec, stubs |
+| `FALHA-FATAL.md` | `scripts/falhas/` | Resumo automático se a rodada **interrompe** (agente Cursor caiu, limite de loops, etc.): onde parou, marcos concluídos, próximos passos (+ `.json`) |
 
 **Generate** usa `loginAs` no perfil da linha do roteiro. Não inventa tela que o mapa não tem.
+
+### Reuso (fingerprint)
+
+`MAPA-PERFIL` e `ROTEIRO` guardam um **fingerprint** dos inputs (URL, F5, escopo, crawl; o roteiro inclui hashes dos CAs).
+
+- Fingerprints iguais → **reutiliza** mapa e roteiro (sem novo crawl).
+- Só requisitos/CAs mudaram → **reutiliza o mapa** e **refaz o roteiro**.
+- URL / F5 / escopo mudaram (ou arquivo antigo sem fingerprint) → **refaz mapa + roteiro**.
+- Tecla **R** (regenerate) na F8 → **força** mapa + roteiro + reescrita de specs.
+
+Mudança **só na UI** do app, sem alterar URL/F5/requisitos, **não** invalida o cache — use **R**.
+
 
 ### Escopo geral vs focado
 
@@ -260,7 +273,7 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 | **F5** | Login | 1–10 contas ou arquivo externo de credenciais |
 | **F6** | Webhook | Discord / Slack / Teams — avisa **bug confirmado na aplicação** (não erro de spec, massa, ambiente ou inconclusivo) |
 | **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
-| **F8** | Missão | Inicia rodada + telemetria ao vivo |
+| **F8** | Missão | Inicia rodada + telemetria ao vivo. **R** = regenerar specs **e** forçar novo mapa/roteiro |
 | **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
 
 **Atalhos gerais**
@@ -349,6 +362,8 @@ Na aba **F9**, use **1–5** para trocar a visão:
 - **R** atualiza a lista.
 
 Arquivos ficam em `data/projects/<slug>/scripts/falhas/` (local, não vai para o Git).
+
+Se a rodada terminar em **erro fatal**, também aparece `FALHA-FATAL.md` (lista de relatórios / pasta `falhas/`).
 
 ---
 
@@ -456,6 +471,7 @@ data/
         │   ├── MAPA-PERFIL.json
         │   ├── ROTEIRO.json
         │   ├── PROBLEMAS.md
+        │   ├── FALHA-FATAL.md / FALHA-FATAL.json
         │   ├── COBERTURA-RESUMO-*.md
         │   ├── MATRIZ.md / MATRIZ.json
         │   ├── QUARENTENA.md / QUARENTENA.json
@@ -533,6 +549,14 @@ O QA Agent foi construído em torno do CLI Playwright, JSON de resultados, grep 
 
 Caso que **esgotou** as retomadas TESTE (padrão 5) — vai para **quarentena** até retestar na F7.
 
+### O mapa e o roteiro são sempre recriados?
+
+**Não.** Se URL, F5, escopo e CAs não mudaram, a ferramenta **reutiliza** `MAPA-PERFIL.json` e `ROTEIRO.json` (fingerprint). Só os requisitos mudaram → refaz o roteiro sem novo crawl. Tecla **R** força mapa + roteiro + specs.
+
+### O que é FALHA-FATAL.md?
+
+Resumo automático quando a rodada **interrompe** (ex.: run do agente Cursor falhou após horas, sem Playwright). Diz onde parou, o que já tinha concluído e próximos passos. Também aparece no log da F8/CLI.
+
 ### Como atualizar o QA Agent?
 
 Rode de novo o instalador one-liner — ele atualiza o código preservando `.env` e `data/`.
@@ -559,4 +583,4 @@ https://github.com/ErickGomesSilva/qa-agent/issues
 
 ---
 
-*Wiki mantida junto ao projeto QA Agent. Revisão: mapa por perfil, `ROTEIRO.json`, `PROBLEMAS.md`, `data/projects/`, `--clean` (v1.5.x).*
+*Wiki mantida junto ao projeto QA Agent. Revisão: fingerprint mapa/roteiro, `FALHA-FATAL.md`, mapa por perfil, `data/projects/` (v1.6.0).*
