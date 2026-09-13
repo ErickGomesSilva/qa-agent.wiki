@@ -4,7 +4,7 @@
 
 O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
-**Versão atual:** 1.6.1 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
+**Versão atual:** 1.6.4 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
 ---
 
@@ -20,18 +20,19 @@ O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina*
 8. [Atualizar](#atualizar)
 9. [Primeira rodada](#primeira-rodada)
 10. [Origem dos requisitos (F3)](#origem-dos-requisitos-f3)
-11. [Interface TUI (F1–F9)](#interface-tui-f1f9)
+11. [Interface TUI (F1–F10)](#interface-tui-f1f10)
 12. [Vários projetos](#vários-projetos)
 13. [Limpar o que o agente gerou](#limpar-o-que-o-agente-gerou)
 14. [Triagem de falhas](#triagem-de-falhas)
 15. [F9 Consulta](#f9-consulta)
-16. [Tags nos specs](#tags-nos-specs)
-17. [Massa, jornada e k6](#massa-jornada-e-k6)
-18. [Comandos CLI](#comandos-cli)
-19. [Pastas e artefatos](#pastas-e-artefatos)
-20. [Segurança](#segurança)
-21. [Cobrança da API](#cobrança-da-api)
-22. [Perguntas frequentes](#perguntas-frequentes)
+16. [F10 Agente](#f10-agente)
+17. [Tags nos specs](#tags-nos-specs)
+18. [Massa, jornada e k6](#massa-jornada-e-k6)
+19. [Comandos CLI](#comandos-cli)
+20. [Pastas e artefatos](#pastas-e-artefatos)
+21. [Segurança](#segurança)
+22. [Cobrança da API](#cobrança-da-api)
+23. [Perguntas frequentes](#perguntas-frequentes)
 
 ---
 
@@ -250,7 +251,7 @@ Não misture a pasta de instalação (`%LOCALAPPDATA%\qa-agent`) com um clone gi
 6. **F5** — Login(s): digite na TUI ou aponte arquivo `.md` / `.json`. Vários papéis = vários logins.
 7. **F7** — Revise opções (grep `@executavel`, idioma, etc.).
 8. **F8** — Enter para **iniciar a missão**.
-9. Acompanhe telemetria na F8; ao terminar, **F9** para relatórios, matriz e **problemas**.
+9. Acompanhe a missão na F8; abra **F10** para ver o que o LLM está fazendo (tools/texto); ao terminar, **F9** para relatórios, matriz e **problemas**.
 
 **Dica:** na F7, **Rodar tudo = SIM** liga k6, massa, jornada e navegador visível de uma vez.
 
@@ -277,7 +278,7 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 
 ---
 
-## Interface TUI (F1–F9)
+## Interface TUI (F1–F10)
 
 | Tecla | Aba | O que configura |
 |-------|-----|-----------------|
@@ -290,6 +291,7 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 | **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
 | **F8** | Missão | Inicia rodada + telemetria. **R** = regenerar specs+mapa. **P**/Esc = pausar → CONTINUAR.md |
 | **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
+| **F10** | Agente | Feed ao vivo do LLM (tools, texto, rounds) enquanto a F8 está NO AR |
 
 **Atalhos gerais**
 - **Enter** — grava a aba atual (na F8, inicia rodada).
@@ -297,6 +299,7 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 - **Tab** — próximo campo.
 - **Esc** — aborta / sai.
 - **R** — regenerar specs (na missão).
+- **F10** — telemetria do agente; **↑↓** rola, **End** segue ao vivo, **C** limpa o feed.
 
 Sem terminal interativo:
 ```bash
@@ -379,6 +382,21 @@ Na aba **F9**, use **1–5** para trocar a visão:
 Arquivos ficam em `data/projects/<slug>/scripts/falhas/` (local, não vai para o Git).
 
 Se a rodada terminar em **erro fatal**, também aparece `FALHA-FATAL.md` (lista de relatórios / pasta `falhas/`).
+
+---
+
+## F10 Agente
+
+Aba dedicada ao **andamento do LLM** (generate, lógica, triagem, massa, etc.) — distinta do quadro/log geral da F8.
+
+| Controle | Efeito |
+|----------|--------|
+| **↑↓** / **PgUp/PgDn** | Rola o feed (sai do modo “seguir ao vivo”) |
+| **End** | Volta a seguir o fim do feed |
+| **Home** | Vai para o início |
+| **C** | Limpa o feed |
+
+O cabeçalho mostra provedor, modelo, fase, contagem de tools, round e tempo. Novas missões na F8 **zeram** o feed.
 
 ---
 
@@ -603,4 +621,4 @@ https://github.com/ErickGomesSilva/qa-agent/issues
 
 ---
 
-*Wiki mantida junto ao projeto QA Agent. Revisão: pausa/CONTINUAR.md, fingerprint, FALHA-FATAL (v1.6.1).*
+*Wiki mantida junto ao projeto QA Agent. Revisão: F10 telemetria do agente LLM (v1.6.4).*
