@@ -4,7 +4,7 @@
 
 O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
-**Versão atual:** 1.6.4 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
+**Versão atual:** 1.6.5 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
 ---
 
@@ -115,6 +115,7 @@ Na missão completa a ordem é **mapa → join → generate** (não o contrário
 | `PROBLEMAS.md` | `scripts/falhas/` | Bloqueios (massa/perfil), falhas Playwright, produto, HTTP 4xx do mapa, CAs sem spec, stubs |
 | `FALHA-FATAL.md` | `scripts/falhas/` | Resumo automático se a rodada **interrompe** (agente Cursor caiu, limite de loops, etc.): onde parou, marcos concluídos, próximos passos (+ `.json`) |
 | `CONTINUAR.md` | `scripts/falhas/` | Guia de **pausa do usuário** (P/Esc): onde parou e como o próximo Enter deve retomar |
+| `RETOMAR.md` | `scripts/falhas/` | Guia de **como retomar** após **qualquer** desfecho (fatal, triagem, ok…): o que reaproveitar + próximos passos (+ `.json`) |
 
 **Generate** usa `loginAs` no perfil da linha do roteiro. Não inventa tela que o mapa não tem.
 
@@ -128,9 +129,19 @@ Durante a rodada (**NO AR**):
 
 **Retomar:** na F8, **Enter** (sem **R** regenerate). O agente lê o CONTINUAR e costuma **pular** lógica/jornada; mapa/specs reaproveitam o fingerprint/arquivos existentes.
 
-- F9 → **1 Relatórios** → `[continuar]` ou `[falha-fatal]`.
+- F9 → **1 Relatórios** → `[continuar]`, `[falha-fatal]` ou `[retomar]`.
 - Esc **só sai do TUI** quando a rodada **não** está rodando. **Ctrl+C** encerra o processo.
 - Para recomeçar limpo: apague `CONTINUAR.md` e `CONTINUAR.json`.
+
+### Como retomar (RETOMAR.md)
+
+No **fim de qualquer rodada** (erro fatal, pausa, triagem TESTE/PRODUTO/MASSA/AMBIENTE/INCONCLUSIVO, suíte ok, k6…):
+
+1. A telemetria da **F8** imprime o bloco **━━ Como retomar ━━** (o que já existe no disco + o que fazer).
+2. Grava `scripts/falhas/RETOMAR.md` (aberto também pela F9).
+3. Regra geral: **F8 → Enter sem R** para reaproveitar mapa/roteiro/specs; **R** só se quiser forçar regeneração completa.
+
+O quadro da missão (F8 parado) também mostra o resumo do último desfecho.
 
 ### Reuso (fingerprint)
 
@@ -591,6 +602,10 @@ Caso que **esgotou** as retomadas TESTE (padrão 5) — vai para **quarentena** 
 
 Resumo automático quando a rodada **interrompe** (ex.: run do agente Cursor falhou após horas, sem Playwright). Diz onde parou, o que já tinha concluído e próximos passos. Também aparece no log da F8/CLI.
 
+### O que é RETOMAR.md?
+
+Guia gerado no **fim de qualquer rodada** (não só fatal): o que reaproveitar e o que fazer no próximo Enter. Sai na telemetria da F8 e na F9 (`[retomar]`). Ver [Como retomar](#como-retomar-retomarmd).
+
 ### Como pausar uma rodada no meio?
 
 **P** ou **Esc** enquanto estiver **NO AR**. No próximo checkpoint grava `CONTINUAR.md`. Enter na F8 retoma. Detalhes em [Pausa e CONTINUAR.md](#pausa-e-continuarmd).
@@ -621,4 +636,4 @@ https://github.com/ErickGomesSilva/qa-agent/issues
 
 ---
 
-*Wiki mantida junto ao projeto QA Agent. Revisão: F10 telemetria do agente LLM (v1.6.4).*
+*Wiki mantida junto ao projeto QA Agent. Revisão: RETOMAR.md / telemetria «Como retomar» (v1.6.5).*

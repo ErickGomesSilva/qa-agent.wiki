@@ -23,6 +23,7 @@
 - [Triagem](QA‐Agent#triagem-de-falhas)
 - [F9 Consulta](QA‐Agent#f9-consulta)
 - [F10 Agente](QA‐Agent#f10-agente)
+- [Como retomar](QA‐Agent#como-retomar-retomarmd)
 
 **Referência**
 - [Tags nos specs](QA‐Agent#tags-nos-specs)

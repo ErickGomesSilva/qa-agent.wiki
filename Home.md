@@ -35,7 +35,7 @@ Requisito: **Node.js ≥ 22.13**. Depois, abra um terminal novo e rode `qaagent`
 
 **Atualizar:** rode o mesmo comando. O instalador baixa o código novo e **preserva** `.env` e `data/`.
 
-**v1.6.4:** aba **F10 Agente** — feed ao vivo do LLM (tools/texto/rounds) durante a missão.
+**v1.6.5:** telemetria **Como retomar** + `RETOMAR.md` em todo desfecho (fatal ou não).
 
 ---
 
