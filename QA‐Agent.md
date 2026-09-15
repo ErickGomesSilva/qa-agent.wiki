@@ -4,7 +4,7 @@
 
 O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
-**Versão atual:** 1.6.5 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
+**Versão atual:** 1.6.6 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
 ---
 
@@ -302,7 +302,7 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 | **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
 | **F8** | Missão | Inicia rodada + telemetria. **R** = regenerar specs+mapa. **P**/Esc = pausar → CONTINUAR.md |
 | **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
-| **F10** | Agente | Feed ao vivo do LLM (tools, texto, rounds) enquanto a F8 está NO AR |
+| **F10** | Agente | Feed ao vivo do LLM (tools, texto, rounds) · **● SESSÃO ATIVA** / **○ SESSÃO ENCERRADA** com duração |
 
 **Atalhos gerais**
 - **Enter** — grava a aba atual (na F8, inicia rodada).
@@ -399,6 +399,12 @@ Se a rodada terminar em **erro fatal**, também aparece `FALHA-FATAL.md` (lista 
 ## F10 Agente
 
 Aba dedicada ao **andamento do LLM** (generate, lógica, triagem, massa, etc.) — distinta do quadro/log geral da F8.
+
+**Indicadores de sessão:**
+- **● SESSÃO ATIVA** (latão): o agente LLM está processando neste momento
+- **○ SESSÃO ENCERRADA** (muted): última sessão terminou; duração exibida (ex: `✓ sessão agente encerrada (42s)`)
+
+Cada fase (generate, lógica, triagem) é uma **sessão isolada** — inicia, processa, encerra. A animação visual pode continuar durante outras etapas (Playwright, crawlers), mas o agente LLM já foi descarregado.
 
 | Controle | Efeito |
 |----------|--------|
@@ -636,4 +642,4 @@ https://github.com/ErickGomesSilva/qa-agent/issues
 
 ---
 
-*Wiki mantida junto ao projeto QA Agent. Revisão: RETOMAR.md / telemetria «Como retomar» (v1.6.5).*
+*Wiki mantida junto ao projeto QA Agent. Revisão: RETOMAR.md / telemetria «Como retomar» + indicador de sessão ativa/encerrada (v1.6.6).*
