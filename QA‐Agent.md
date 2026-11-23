@@ -4,7 +4,7 @@
 
 O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
-**Versão atual:** 1.6.6 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
+**Versão atual:** 1.10.0 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
 ---
 
@@ -15,24 +15,26 @@ O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina*
 3. [O que a ferramenta faz](#o-que-a-ferramenta-faz)
 4. [Fluxo de uma rodada](#fluxo-de-uma-rodada)
 5. [Mapa por perfil e roteiro](#mapa-por-perfil-e-roteiro)
-6. [Requisitos](#requisitos)
-7. [Instalação](#instalação)
-8. [Atualizar](#atualizar)
-9. [Primeira rodada](#primeira-rodada)
-10. [Origem dos requisitos (F3)](#origem-dos-requisitos-f3)
-11. [Interface TUI (F1–F10)](#interface-tui-f1f10)
-12. [Vários projetos](#vários-projetos)
-13. [Limpar o que o agente gerou](#limpar-o-que-o-agente-gerou)
-14. [Triagem de falhas](#triagem-de-falhas)
-15. [F9 Consulta](#f9-consulta)
-16. [F10 Agente](#f10-agente)
-17. [Tags nos specs](#tags-nos-specs)
-18. [Massa, jornada e k6](#massa-jornada-e-k6)
-19. [Comandos CLI](#comandos-cli)
-20. [Pastas e artefatos](#pastas-e-artefatos)
-21. [Segurança](#segurança)
-22. [Cobrança da API](#cobrança-da-api)
-23. [Perguntas frequentes](#perguntas-frequentes)
+6. [Checkpoints, sub-agentes e retomada](#checkpoints-sub-agentes-e-retomada)
+7. [Custo](#custo)
+8. [Requisitos](#requisitos)
+9. [Instalação](#instalação)
+10. [Atualizar](#atualizar)
+11. [Primeira rodada](#primeira-rodada)
+12. [Origem dos requisitos (F3)](#origem-dos-requisitos-f3)
+13. [Interface TUI (F1–F10)](#interface-tui-f1f10)
+14. [Vários projetos](#vários-projetos)
+15. [Limpar o que o agente gerou](#limpar-o-que-o-agente-gerou)
+16. [Triagem de falhas](#triagem-de-falhas)
+17. [F9 Consulta](#f9-consulta)
+18. [F10 Agente](#f10-agente)
+19. [Tags nos specs](#tags-nos-specs)
+20. [Massa, jornada e k6](#massa-jornada-e-k6)
+21. [Comandos CLI](#comandos-cli)
+22. [Pastas e artefatos](#pastas-e-artefatos)
+23. [Segurança](#segurança)
+24. [Cobrança da API](#cobrança-da-api)
+25. [Perguntas frequentes](#perguntas-frequentes)
 
 ---
 
@@ -82,16 +84,21 @@ flowchart TD
   A[F8 Missão] --> B[Sync requisitos]
   B --> C[Mapa Playwright por login F5]
   C --> D[Join → ROTEIRO.json]
-  D --> E[Agente gera / atualiza specs]
+  D --> E[Sub-agente por US gera specs]
   E --> F[Auditoria]
   F --> G[Jornada / massa opcional]
   G --> H[Playwright max-failures=1]
   H -->|Passou tudo| I[k6 opcional]
-  H -->|Falhou| J[Agente tria]
+  H -->|Falhou| R0[Pré-triagem por regra]
+  R0 -->|Rede / credencial| P
+  R0 -->|Sem regra| J[Agente tria]
   J --> K{Classe?}
-  K -->|TESTE| L[Corrige locator?]
-  L -->|Sim| H
-  L -->|Não / limite| M[Quarentena ★]
+  K -->|TESTE| L[Reexecuta só o caso]
+  L -->|Passou| H
+  L -->|Falhou| L2[Sub-agente corretor de trecho]
+  L2 -->|Corrigiu| H
+  L2 -->|Limite| M
+  M[Quarentena ★]
   K -->|PRODUTO| N[Grava achado + webhook?]
   N --> O{Seguir suíte?}
   O -->|Sim| H
@@ -168,6 +175,108 @@ O mesmo motor serve run **geral** e **focado**. Recorte em `data/projects/<slug>
 - `QA_ESCOPO_PATHS=/app/docs,/app/fila`
 
 Se a F5 tiver **um** acesso e as US citarem **vários** papéis, a rodada grava aviso de cobertura de permissão incompleta — não trata variante de perfil como coberta.
+
+---
+
+## Checkpoints, sub-agentes e retomada
+
+*Desde a v1.10.0.*
+
+Cada rodada grava `scripts/falhas/ESTADO.json` com as **fases** (checkpoints) e as **unidades de trabalho** (um sub-agente por US, uma correção por caso). A F8 mostra isso ao vivo:
+
+| Ícone | Significado |
+|-------|-------------|
+| ✓ | fase concluída |
+| ⠙ | rodando |
+| ⏸ | pausada (por você, por orçamento ou aguardando aprovação) |
+| ✖ | falhou |
+| – | pulada nesta etapa |
+| ○ | pendente |
+
+Fases: requisitos → mapa → geração → lógica (RN) → jornada → auditoria → massa → Playwright → relatórios. Cada uma mostra tempo e custo.
+
+### Geração por US (sub-agentes)
+
+Com `ROTEIRO.json`, cada US vira um sub-agente **`gerador-us`** com contexto limpo: recebe só as linhas do roteiro e os CAs daquela US, e lê o mapa com `read_json`. Rodam **`QA_SUBAGENTES_PARALELOS`** por vez (padrão 2, máximo 8). Cada um grava:
+
+- `scripts/tests/US_X.spec.ts`
+- `scripts/falhas/cobertura-parts/US_X.json`
+
+O orquestrador junta as partes em `cobertura.json`. Uma US que falha não derruba as outras.
+
+### Retomar sem pagar de novo
+
+Uma unidade concluída com a mesma entrada (hash do roteiro + CAs) **não roda outra vez**. Se a geração cair no meio (rede, orçamento, pausa), o próximo **Enter** gera **só as US que faltaram**, sem precisar de **Refazer**. Num projeto que já tem specs, US do roteiro sem spec também são geradas.
+
+### Corretor de trecho
+
+Quando a triagem diz **TESTE**:
+
+1. O orquestrador reexecuta **só aquele caso** (`--grep`).
+2. Se passar, a suíte segue.
+3. Se ainda falhar, um sub-agente **`corretor-trecho`** recebe apenas o `test()` que falhou, o erro, o texto do CA e o retrato da tela (`error-context.md`) e corrige com `edit_file`. Ele não enfraquece assert; se parecer bug da aplicação, devolve "possível PRODUTO".
+4. Depois de `TESTE_RESUME_LIMIT` tentativas, o caso vai para a **quarentena ★**.
+
+### Delegar
+
+Os agentes de geração (sem roteiro), de regras de negócio e de aprofundamento têm a ferramenta **`delegar`**: passam uma parte grande do trabalho a um especialista (`gerador-us`, `corretor-trecho`, `leitor`) e recebem só um resumo, sem encher o próprio contexto. Só um nível de delegação, no máximo **`QA_MAX_DELEGACOES`** por sessão (padrão 4).
+
+### Aprovação
+
+Com **`QA_APROVAR=roteiro,specs`** a rodada pausa:
+
+- `roteiro` — antes de gerar specs, para revisar `ROTEIRO.json`;
+- `specs` — antes do Playwright, para revisar os specs gerados.
+
+O próximo **Enter** na F8 (com o mesmo conteúdo) conta como aprovado. Se o arquivo mudar, pede de novo.
+
+---
+
+## Custo
+
+*Desde a v1.10.0.*
+
+Cada chamada ao LLM é contada por fase e por sub-agente:
+
+- **Cabeçalho** da TUI: total da rodada (e orçamento, se houver).
+- **F8**: bloco *CUSTO (estimado)* com barra de orçamento.
+- **F10**: tokens de entrada, cache e saída.
+- **Arquivo**: `scripts/falhas/CUSTO.md` e `CUSTO.json` ao fim de cada rodada.
+
+O valor é **estimado** pela tabela de preços interna (ou `LLM_PRICE_INPUT` / `LLM_PRICE_OUTPUT` / `LLM_PRICE_CACHE_READ`, em US$ por milhão de tokens). O provedor **Cursor não informa tokens**: essas chamadas aparecem como "não medidas".
+
+### Orçamento
+
+`QA_BUDGET_USD=5` pausa a rodada no **próximo checkpoint** quando o custo estimado chega em US$ 5. Para retomar, aumente o valor (ou deixe vazio) e dê **Enter** na F8: o que já foi feito não é refeito.
+
+### Modelo por papel
+
+| Variável | Usada em |
+|----------|----------|
+| `LLM_MODEL` | padrão para tudo |
+| `LLM_MODEL_GERACAO` | geração de specs |
+| `LLM_MODEL_BARATO` | triagem, corretor de trecho, massa e auditor (se o papel não tiver variável própria) |
+| `LLM_MODEL_TRIAGEM`, `LLM_MODEL_CORRETOR`, `LLM_MODEL_LOGICA`, `LLM_MODEL_MASSA`, `LLM_MODEL_APROFUNDAR`, `LLM_MODEL_AUDITOR` | papel específico |
+
+### O que reduz o custo
+
+- **Cache de prompt no Claude**: skill, ferramentas e histórico ficam em cache e custam cerca de 10% nas voltas seguintes.
+- **Leitura parcial**: `read_file` devolve até 300 linhas por vez; `read_json` lê só o pedaço de `ROTEIRO.json` / `MAPA-PERFIL.json` que interessa; `edit_file` troca um trecho em vez de reescrever o arquivo. Resultado de ferramenta limitado a 24 mil caracteres.
+- **Pré-triagem sem LLM**: falha de rede, DNS, certificado, Chromium ausente, 502/503/504 ou credencial `E2E_*` vazia é classificada por regra (AMBIENTE / MASSA).
+- **Sub-agentes**: cada US e cada correção trabalham com contexto pequeno, em vez de uma conversa única que cresce a rodada inteira.
+- **Cursor**: um run que já começou não é repetido em erro de rede (antes era cobrado duas vezes).
+
+### Usando chave da Anthropic (Claude)
+
+```env
+LLM_PROVIDER=anthropic
+LLM_API_KEY=sk-ant-...
+LLM_BASE_URL=https://api.anthropic.com/v1
+LLM_MODEL=claude-sonnet-5-5
+LLM_MODEL_BARATO=claude-haiku-5-5
+```
+
+A URL termina em **`/v1`** (número um). A ferramenta não envia mais `temperature` para o Claude: os modelos atuais recusam esse parâmetro com erro 400.
 
 ---
 
@@ -300,9 +409,9 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 | **F5** | Login | 1–10 contas ou arquivo externo de credenciais |
 | **F6** | Webhook | Discord / Slack / Teams — avisa **bug confirmado na aplicação** (não erro de spec, massa, ambiente ou inconclusivo) |
 | **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
-| **F8** | Missão | Inicia rodada + telemetria. **R** = regenerar specs+mapa. **P**/Esc = pausar → CONTINUAR.md |
+| **F8** | Missão | Inicia a rodada (etapa e **Refazer** ficam na F7). Mostra checkpoints, custo e sub-agentes ao vivo. **P**/Esc = pausar → CONTINUAR.md |
 | **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
-| **F10** | Agente | Feed ao vivo do LLM (tools, texto, rounds) · **● SESSÃO ATIVA** / **○ SESSÃO ENCERRADA** com duração |
+| **F10** | Agente | Feed ao vivo do LLM (tools, texto, rounds, custo) · **● SESSÃO ATIVA** / **○ SESSÃO ENCERRADA** com duração |
 
 **Atalhos gerais**
 - **Enter** — grava a aba atual (na F8, inicia rodada).
@@ -353,11 +462,11 @@ Instalação antiga em `data/workspace` continua válida **só** no projeto `def
 
 ## Triagem de falhas
 
-Quando o Playwright falha, o agente LLM classifica em uma destas classes:
+Quando o Playwright falha, a **pré-triagem por regra** resolve primeiro os casos óbvios (rede, DNS, certificado, Chromium, credencial vazia) sem chamar o LLM. Nos demais, o agente LLM classifica em uma destas classes:
 
 | Classe | Significado típico | Comportamento padrão |
 |--------|-------------------|----------------------|
-| **TESTE** | Locator, assert ou script incorreto | Tenta corrigir e **retoma** a suíte (até 5× por caso) |
+| **TESTE** | Locator, assert ou script incorreto | Reexecuta só o caso; se ainda falhar, o **corretor de trecho** corrige e a suíte **retoma** (até 5× por caso) |
 | **PRODUTO** | Bug real na aplicação | Grava achado; **webhook** se configurado; pode **seguir** suíte (F7) |
 | **MASSA** | Dado de teste faltando ou inválido | Pausa; use `qaagent-massa` ou `@massa` nos specs |
 | **AMBIENTE** | URL, rede, serviço fora | Pausa; corrija infra |
@@ -413,7 +522,7 @@ Cada fase (generate, lógica, triagem) é uma **sessão isolada** — inicia, pr
 | **Home** | Vai para o início |
 | **C** | Limpa o feed |
 
-O cabeçalho mostra provedor, modelo, fase, contagem de tools, round e tempo. Novas missões na F8 **zeram** o feed.
+O cabeçalho mostra provedor, modelo, papel, fase, contagem de tools, round, tempo e custo. Novas missões na F8 **zeram** o feed.
 
 ---
 
@@ -520,6 +629,9 @@ data/
         ├── falhas/               # relatórios, mapa, roteiro, problemas
         │   ├── MAPA-PERFIL.json
         │   ├── ROTEIRO.json
+        │   ├── ESTADO.json             # checkpoints e unidades (v1.10)
+        │   ├── CUSTO.md / CUSTO.json   # custo da rodada (v1.10)
+        │   ├── cobertura-parts/        # cobertura por US antes do merge
         │   ├── PROBLEMAS.md
         │   ├── FALHA-FATAL.md / FALHA-FATAL.json
         │   ├── CONTINUAR.md / CONTINUAR.json
@@ -571,6 +683,7 @@ Detalhes: [SECURITY.md](https://github.com/ErickGomesSilva/qa-agent/blob/main/SE
 - `CURSOR_API_KEY` / `LLM_API_KEY` consome **seu** plano (Cursor, OpenAI, etc.).
 - **Geração de specs** e **triagem** usam o agente LLM (cobrável).
 - **Mapa por perfil**, **Playwright** e **k6** rodam localmente — o mapa **não** usa LLM.
+- Veja quanto cada rodada gastou em `scripts/falhas/CUSTO.md` e limite com `QA_BUDGET_USD`. Detalhes em [Custo](#custo).
 
 ---
 
@@ -627,6 +740,18 @@ Rode de novo o instalador one-liner — ele atualiza o código preservando `.env
 ### Como limpar specs velhos sem apagar logins?
 
 `qaagent --clean` (confirma no TTY). Credenciais e `.env` permanecem.
+
+### Quanto custou minha rodada?
+
+Veja o cabeçalho da TUI, a F8 ou `scripts/falhas/CUSTO.md`. O valor é estimado; com o provedor Cursor os tokens não são informados.
+
+### A rodada parou com "orçamento atingido". E agora?
+
+Aumente `QA_BUDGET_USD` (ou deixe vazio) e dê **Enter** na F8. Ela retoma do checkpoint e não refaz as US já geradas.
+
+### Claude devolve `messages HTTP 400` sobre `temperature`
+
+Atualize para a v1.10.0 ou mais nova. A ferramenta não envia mais `temperature` para o Claude; nos outros provedores só envia se `LLM_TEMPERATURE` estiver definido.
 
 ### Onde reportar bugs?
 

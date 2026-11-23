@@ -16,6 +16,8 @@
 - [Abas F1–F10](QA‐Agent#interface-tui-f1f10)
 - [Mapa e roteiro](QA‐Agent#mapa-por-perfil-e-roteiro)
 - [Reuso fingerprint](QA‐Agent#reuso-fingerprint)
+- [Checkpoints e sub-agentes](QA‐Agent#checkpoints-sub-agentes-e-retomada)
+- [Custo e orçamento](QA‐Agent#custo)
 - [Pausa / CONTINUAR](QA‐Agent#pausa-e-continuarmd)
 - [FALHA-FATAL](QA‐Agent#o-que-é-falha-fatalmd)
 - [Vários projetos](QA‐Agent#vários-projetos)
