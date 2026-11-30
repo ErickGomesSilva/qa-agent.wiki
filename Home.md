@@ -38,6 +38,8 @@ Requisito: **Node.js ≥ 22.13**. Depois, abra um terminal novo e rode `qaagent`
 
 **v1.10.0:** custo medido por fase e sub-agente (`CUSTO.md`, orçamento `QA_BUDGET_USD`), checkpoints explícitos na F8 (`ESTADO.json`), geração por US em sub-agentes, corretor de trecho, cache de prompt no Claude e correção do erro 400 de `temperature`. Veja [Checkpoints](QA‐Agent#checkpoints-sub-agentes-e-retomada) e [Custo](QA‐Agent#custo).
 
+**Próxima versão (em revisão no [PR #1](https://github.com/ErickGomesSilva/qa-agent/pull/1)):** a TUI passa a ter 4 telas: Configurar (F1–F7), Missão (F8), Resultados (F9) e Feed (F10). F1+F2 e F4+F5 viram uma estação só, orçamento e aprovações passam a ser editados na F8, o idioma vai para a F12 e o Esc pede confirmação para sair. F1–F10 continuam iguais. Veja [Interface TUI](QA‐Agent#interface-tui-f1f10).
+
 ---
 
 ## Links rápidos

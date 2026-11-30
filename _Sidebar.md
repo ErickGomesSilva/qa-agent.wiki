@@ -13,7 +13,7 @@
 **Uso**
 - [Primeira rodada](QA‐Agent#primeira-rodada)
 - [Origem dos requisitos (F3)](QA‐Agent#origem-dos-requisitos-f3)
-- [Abas F1–F10](QA‐Agent#interface-tui-f1f10)
+- [Telas e abas F1–F10](QA‐Agent#interface-tui-f1f10)
 - [Mapa e roteiro](QA‐Agent#mapa-por-perfil-e-roteiro)
 - [Reuso fingerprint](QA‐Agent#reuso-fingerprint)
 - [Checkpoints e sub-agentes](QA‐Agent#checkpoints-sub-agentes-e-retomada)
@@ -23,7 +23,7 @@
 - [Vários projetos](QA‐Agent#vários-projetos)
 - [Limpar artefatos](QA‐Agent#limpar-o-que-o-agente-gerou)
 - [Triagem](QA‐Agent#triagem-de-falhas)
-- [F9 Consulta](QA‐Agent#f9-consulta)
+- [F9 Resultados](QA‐Agent#f9-resultados)
 - [F10 Agente](QA‐Agent#f10-agente)
 - [Como retomar](QA‐Agent#como-retomar-retomarmd)
 

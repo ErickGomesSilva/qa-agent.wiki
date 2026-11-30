@@ -4,7 +4,7 @@
 
 O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina**. Ela lê documentos de requisitos (User Stories e Critérios de Aceite em Markdown), **mapeia a UI com Playwright por cada login da F5**, cruza isso com os requisitos em `ROTEIRO.json`, gera ou atualiza specs **Playwright**, executa testes E2E e, quando algo falha, usa um **LLM** para **classificar** a causa — sem substituir o Playwright como fonte da verdade sobre pass/fail.
 
-**Versão atual:** 1.10.0 · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
+**Versão atual:** 1.10.0 · **Em revisão:** TUI em 4 telas ([PR #1](https://github.com/ErickGomesSilva/qa-agent/pull/1)) · **Licença:** MIT · **Repositório:** https://github.com/ErickGomesSilva/qa-agent
 
 ---
 
@@ -26,7 +26,7 @@ O **QA Agent** é uma ferramenta de linha de comando que roda **na sua máquina*
 14. [Vários projetos](#vários-projetos)
 15. [Limpar o que o agente gerou](#limpar-o-que-o-agente-gerou)
 16. [Triagem de falhas](#triagem-de-falhas)
-17. [F9 Consulta](#f9-consulta)
+17. [F9 Resultados](#f9-resultados)
 18. [F10 Agente](#f10-agente)
 19. [Tags nos specs](#tags-nos-specs)
 20. [Massa, jornada e k6](#massa-jornada-e-k6)
@@ -137,7 +137,7 @@ Durante a rodada (**NO AR**):
 **Retomar:** na F8, **Enter** (sem **R** regenerate). O agente lê o CONTINUAR e costuma **pular** lógica/jornada; mapa/specs reaproveitam o fingerprint/arquivos existentes.
 
 - F9 → **1 Relatórios** → `[continuar]`, `[falha-fatal]` ou `[retomar]`.
-- Esc **só sai do TUI** quando a rodada **não** está rodando. **Ctrl+C** encerra o processo.
+- Com a rodada parada, **Esc** pergunta "Sair do QA Agent?" (Enter, S ou Y sai; outra tecla cancela). **Ctrl+C** encerra o processo na hora.
 - Para recomeçar limpo: apague `CONTINUAR.md` e `CONTINUAR.json`.
 
 ### Como retomar (RETOMAR.md)
@@ -230,6 +230,8 @@ Com **`QA_APROVAR=roteiro,specs`** a rodada pausa:
 
 O próximo **Enter** na F8 (com o mesmo conteúdo) conta como aprovado. Se o arquivo mudar, pede de novo.
 
+Na F8 (tela Missão), com a rodada parada, **Tab** até *Aprovar roteiro* ou *Aprovar specs* e **Espaço** liga ou desliga cada pausa. Grava `QA_APROVAR` no `.env`, sem apagar outros nomes que já estejam lá.
+
 ---
 
 ## Custo
@@ -247,7 +249,7 @@ O valor é **estimado** pela tabela de preços interna (ou `LLM_PRICE_INPUT` / `
 
 ### Orçamento
 
-`QA_BUDGET_USD=5` pausa a rodada no **próximo checkpoint** quando o custo estimado chega em US$ 5. Para retomar, aumente o valor (ou deixe vazio) e dê **Enter** na F8: o que já foi feito não é refeito.
+`QA_BUDGET_USD=5` pausa a rodada no **próximo checkpoint** quando o custo estimado chega em US$ 5. Para retomar, na F8 dê **Tab** até *Orçamento*, digite o novo valor (vírgula ou ponto; vazio = sem teto) e **Enter**. Depois, **Enter** em *Iniciar* retoma do checkpoint: o que já foi feito não é refeito. Também dá para editar `QA_BUDGET_USD` direto no `.env`. Com a rodada em andamento, orçamento e aprovações ficam só para leitura.
 
 ### Modelo por papel
 
@@ -369,8 +371,8 @@ Não misture a pasta de instalação (`%LOCALAPPDATA%\qa-agent`) com um clone gi
 4. **F3** — Pasta local **ou** URL Git dos `.md` de US/CA (veja [origem dos requisitos](#origem-dos-requisitos-f3)). O **slug** vem do pai de `requisitos/` (local) ou do nome do repositório (remoto), ou `--project` / `QA_PROJECT`.
 5. **F4** — URL da aplicação (`https://…`).
 6. **F5** — Login(s): digite na TUI ou aponte arquivo `.md` / `.json`. Vários papéis = vários logins.
-7. **F7** — Revise opções (grep `@executavel`, idioma, etc.).
-8. **F8** — Enter para **iniciar a missão**.
+7. **F7** — Revise opções (etapa, grep `@executavel`, etc.). O idioma troca com **F12**, em qualquer tela.
+8. **F8** — Enter em *Iniciar* para **iniciar a missão**. Orçamento e aprovações ficam na mesma tela (Tab).
 9. Acompanhe a missão na F8; abra **F10** para ver o que o LLM está fazendo (tools/texto); ao terminar, **F9** para relatórios, matriz e **problemas**.
 
 **Dica:** na F7, **Rodar tudo = SIM** liga k6, massa, jornada e navegador visível de uma vez.
@@ -400,25 +402,47 @@ Repo **privado:** na F3, **Tab** no segundo campo e cole o token. A ferramenta g
 
 ## Interface TUI (F1–F10)
 
+A TUI tem **4 telas**. O trilho do topo mostra cada uma com o seu atalho, e **F1–F10 continuam levando direto a cada aba**, como antes.
+
+| Tela | Teclas | O que tem |
+|------|--------|-----------|
+| **Configurar** | F1–F7 | 5 estações (subtrilho abaixo do trilho das telas): **LLM** (F1 chave + F2 modelo), **F3 Requisitos**, **Alvo** (F4 URL + F5 logins), **F6 Notificar**, **F7 Opções** |
+| **Missão** | F8 | Iniciar, **orçamento** e **aprovações**, checkpoints, custo e sub-agentes ao vivo |
+| **Resultados** | F9 | Resumo da última rodada e as 5 visões ([F9 Resultados](#f9-resultados)) |
+| **Feed** | F10 | Feed ao vivo do LLM ([F10 Agente](#f10-agente)) |
+
 | Tecla | Aba | O que configura |
 |-------|-----|-----------------|
-| **F1** | Chave | Provedor + API key (Cursor, OpenAI, Claude, OpenRouter, Groq, custom) |
-| **F2** | Modelo | Modelo LLM para geração e triagem |
+| **F1** | Chave | Provedor (Cursor, OpenAI, Claude, OpenRouter, Groq, custom), URL base e API key |
+| **F2** | Modelo | Lista de modelos da chave. Mesma estação da F1: o provedor é escolhido uma vez só, na F1 |
 | **F3** | Requisitos | Pasta local **ou** URL Git; **Tab** = token de repo privado (fica no `.env` da ferramenta) |
 | **F4** | URL | Endereço do sistema sob teste |
-| **F5** | Login | 1–10 contas ou arquivo externo de credenciais |
+| **F5** | Login | 1–10 contas ou arquivo externo de credenciais. Mesma estação da F4 |
 | **F6** | Webhook | Discord / Slack / Teams — avisa **bug confirmado na aplicação** (não erro de spec, massa, ambiente ou inconclusivo) |
-| **F7** | Opções | Rodar tudo, k6, massa, jornada, headed, grep, idioma, seguir após PRODUTO, retestar quarentena |
-| **F8** | Missão | Inicia a rodada (etapa e **Refazer** ficam na F7). Mostra checkpoints, custo e sub-agentes ao vivo. **P**/Esc = pausar → CONTINUAR.md |
-| **F9** | Consulta | **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
+| **F7** | Opções | Etapa, Refazer, rodar tudo, k6, massa, jornada, headed, seguir após PRODUTO, retestar quarentena, grep |
+| **F8** | Missão | **Tab** percorre *Iniciar → Orçamento → Aprovar roteiro → Aprovar specs*. Enter em *Iniciar* roda a etapa da F7. **P**/Esc durante a rodada = pausar → CONTINUAR.md |
+| **F9** | Resultados | Última rodada no topo · **1** relatórios · **2** matriz · **3** quarentena · **4** jornadas · **5** problemas |
 | **F10** | Agente | Feed ao vivo do LLM (tools, texto, rounds, custo) · **● SESSÃO ATIVA** / **○ SESSÃO ENCERRADA** com duração |
 
+### Estações fundidas (F1+F2 e F4+F5)
+
+As duas seções aparecem no mesmo corpo, cada uma com o seu título (`▸` na seção em foco).
+
+- **Tab** depois do último campo de uma seção entra na outra; **Shift+Tab** volta.
+- **Enter** na chave (F1) valida e leva o foco para o modelo (F2). **Enter** na URL (F4) grava e leva o foco para os logins (F5).
+- **F2** e **F5** continuam indo direto para a seção de baixo.
+
+### Rolagem
+
+Abas longas (F5, F7 e as listas da F9) rolam acompanhando o campo ou o item em foco. As linhas *↑ mais N linha(s) acima* e *↓ mais N linha(s) abaixo* mostram o que está fora da tela.
+
 **Atalhos gerais**
-- **Enter** — grava a aba atual (na F8, inicia rodada).
-- **Espaço** — alterna opções booleanas (F7).
-- **Tab** — próximo campo.
-- **Esc** — aborta / sai.
-- **R** — regenerar specs (na missão).
+- **Enter** — grava a seção em foco (na F8, em *Iniciar*, inicia a rodada).
+- **Espaço** — alterna opções (F7) e aprovações (F8).
+- **Tab** / **Shift+Tab** — próximo / anterior campo, atravessando as estações fundidas.
+- **F12** — troca o idioma (PT-BR / EN-US) em qualquer tela.
+- **Esc** — com a rodada parada, pergunta "Sair do QA Agent?" (Enter, S ou Y sai; outra tecla cancela). Durante a rodada, pausa no próximo checkpoint.
+- **Ctrl+C** — sai na hora.
 - **F10** — telemetria do agente; **↑↓** rola, **End** segue ao vivo, **C** limpa o feed.
 
 Sem terminal interativo:
@@ -484,9 +508,11 @@ Com **`CONTINUE_ON_PRODUTO=true`** (F7 ou `.env`), um bug de produto **não para
 
 ---
 
-## F9 Consulta
+## F9 Resultados
 
-Na aba **F9**, use **1–5** para trocar a visão:
+No topo da **F9** aparece o resumo da **última rodada desta sessão**: status, rodadas e números do Playwright, casos travados, achados de PRODUTO e custo estimado. A linha fica amarela quando há travados ou achados.
+
+Abaixo, use **1–5** para trocar a visão:
 
 | Tecla | Visão | Conteúdo |
 |-------|-------|----------|
@@ -496,6 +522,7 @@ Na aba **F9**, use **1–5** para trocar a visão:
 | **4** | Jornadas | Evidência da simulação de cliques (`JORNADA.md`) |
 | **5** | Problemas | `PROBLEMAS.md` — bloqueios, produto, HTTP 4xx do mapa, CAs sem spec, stubs |
 
+- **↑↓** escolhe o item; a lista rola para mantê-lo na tela.
 - **Enter** abre o `.md` no visualizador padrão.
 - **R** atualiza a lista.
 
